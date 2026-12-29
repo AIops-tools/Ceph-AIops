@@ -38,10 +38,12 @@ connect it with: give it a ceph-mgr Dashboard account with a read-only role and
 the writes fail at the mgr — the place that actually owns the permission.
 
 So there is no read-only switch, no policy file, no approval gate to configure.
-The one thing the tool guarantees is that nothing is silent: **every call, over
-MCP and over the CLI alike, lands an audit row** in `~/.ceph-aiops/audit.db`,
-and destructive writes still capture their before-state and record an inverse
-where one exists.
+MCP tools and platform CLI commands use the bundled audit path at `~/.ceph-aiops/audit.db`.
+Real platform writes require a durable pending audit intent before execution;
+an unavailable audit store prevents those writes. An unfinished final update
+remains pending for explicit reconciliation. Read-audit persistence failures
+are reported by audit health and diagnostics. Supported reversible writes
+record an inverse only when the actual prior state is available.
 
 > Each tool declares a `risk_level`, kept in agreement with its `[READ]`/`[WRITE]`
 > documentation tag by a test, and carried into the audit row as a descriptive
@@ -57,7 +59,7 @@ where one exists.
   (17 read, 18 write, 2 undo), every one wrapped with the bundled `@governed_tool`
   harness. The CLI is a convenience subset; the MCP surface is the whole tool.
 - **Encrypted credentials**: the Dashboard password lives in an encrypted store
-  `~/.ceph-aiops/secrets.enc` (Fernet + scrypt) — **never plaintext on disk**.
+  `~/.ceph-aiops/secrets.enc` (Fernet + scrypt).
   Unlock with a master password from `CEPH_AIOPS_MASTER_PASSWORD` (MCP/CI) or an
   interactive prompt (CLI).
 - **Reversibility**: reversible writes capture the prior state and record an
@@ -181,3 +183,24 @@ harness. It records; it does not authorize (see above).
 RGW multisite, per-daemon config sprawl, NFS-Ganesha exports, orchestrator
 (cephadm) host management — not here yet. **Open an issue or send a PR** — feedback
 and contributions are welcome.
+
+## Sensitive credential input
+
+`ceph-aiops secret set <target>` keeps the existing hidden terminal prompt.
+For automation, provide the credential through redirected standard input:
+
+```bash
+ceph-aiops secret set primary --stdin < /protected/path/credential.txt
+```
+
+Inject `CEPH_AIOPS_MASTER_PASSWORD` through your existing runtime secret mechanism when
+running noninteractively; stdin carries the target credential, not the master
+password. Input is bounded to 65,536 characters and removes exactly one final
+LF or CRLF, preserving all other whitespace. Protect and manage any source
+file separately. Python text-stream decoding can normalize source line endings.
+`--value` remains compatible but warns on stderr because a
+command-line value can appear in shell history or process listings.
+
+The store encrypts `secrets.enc`; this does not erase legacy `.env`/`.env.migrated`,
+client-configuration files, backups, or other plaintext copies. Review and
+remove those copies under your own retention procedure after verification.
