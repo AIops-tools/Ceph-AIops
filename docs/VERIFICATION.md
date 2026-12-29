@@ -1,5 +1,13 @@
 # Live verification — ceph-aiops
 
+## Response integrity — v0.14.3 (2026-12-29)
+
+Reject empty, null or undecodable JSON reads with an explicit API error. Keep legitimate empty write acknowledgements. Route malformed nonempty write responses through the existing uncertain-outcome path.
+
+Local regressions in `tests/test_response_integrity.py` exercise HTTPX response decoding with a mock transport. No new live deployment verification is claimed. These checks cover the tested paths and do not validate every upstream response schema.
+
+References include [HTTP 204 semantics](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.5), [JSON syntax](https://www.rfc-editor.org/rfc/rfc8259.html#section-2). The decision to require data for a JSON read is a client contract.
+
 `ceph-aiops` is published on PyPI, the MCP Registry, and ClawHub. As of
 2026-07-31 it has had a **partial live run** against a real ceph-mgr Dashboard
 REST (Ceph 18/reef): sections 1–3 and part of 5 are ticked and three real bugs

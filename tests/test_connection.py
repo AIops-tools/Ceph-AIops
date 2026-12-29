@@ -141,15 +141,17 @@ def test_transport_error_wrapped():
 
 
 @pytest.mark.unit
-def test_empty_and_non_json_bodies_return_empty_dict():
+def test_empty_and_non_json_bodies_raises():
     client = _FakeClient([
         _Resp(200, payload={"token": "t"}, content=b"{...}"),
         _Resp(204, content=b""),               # empty body
         _Resp(200, payload=None, content=b"not-json"),  # json() raises
     ])
     conn = CephConnection(_target(), client=client)
-    assert conn.get("/api/x") == {}
-    assert conn.get("/api/y") == {}
+    with pytest.raises(CephApiError):
+        conn.get("/api/x")
+    with pytest.raises(CephApiError):
+        conn.get("/api/y")
 
 
 @pytest.mark.unit
