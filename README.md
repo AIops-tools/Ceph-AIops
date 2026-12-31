@@ -136,7 +136,7 @@ ceph-aiops osd df                   # per-OSD utilization, most-full first, near
 Run as an MCP server (stdio):
 
 ```bash
-export CEPH_AIOPS_MASTER_PASSWORD=...   # unlock secrets non-interactively
+# Have your launcher inject CEPH_AIOPS_MASTER_PASSWORD before starting this process.
 ceph-aiops-mcp
 ```
 

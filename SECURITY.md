@@ -56,7 +56,7 @@ an undo token. Ceph has no ETag/If-Match and its list endpoints return full
 arrays, so there is no optimistic-concurrency token to manage.
 
 ### SSL/TLS Verification
-`verify_ssl` defaults to true; disable only for self-signed lab certificates.
+`verify_ssl` defaults to true; trust the issuing CA and keep verification enabled.
 
 ### Prompt-Injection Protection
 All server-returned text (pool/OSD names, PG ids, health check messages, RGW
